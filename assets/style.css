@@ -3,13 +3,12 @@ body{margin:0;text-align:left;}
 /* ===== CUSTOMIZE HERE =====
    font-size  : base font size, px (e.g. 16, 20)
    line-height: line spacing (e.g. 1.6, 1.8)
-   padding:0 1in : desktop page margin (e.g. 0.5in, 2em)
+   padding:0 16px : 页面左右边距, 桌面与手机同一份, 不写 media query
    color      : text color
    font-family: body font stack
    Edit the values below, save, then flip a card / restart Anki. */
-.mdmath{font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:24px;line-height:1.6;color:#111;text-align:left;padding:0 1in;}
-/* 窄屏(手机)收窄左右边距: 1in 在 400px 宽的屏上占掉一半, 正文只剩两三百像素 */
-@media (max-width:640px){.mdmath{padding:0 10px;}}
+.mdmath{font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:24px;line-height:1.6;color:#111;text-align:left;padding:0 16px;}
+/* 边距只在这一处定: AnkiDroid 的 WebView 不带 viewport meta, 布局宽按 980px 算, max-width 媒体查询永远不命中, 任何"只对手机生效"的规则都白写 */
 .mdmath h1,.mdmath h2,.mdmath h3,.mdmath h4,.mdmath h5,.mdmath h6{font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-weight:bold;margin:1em 0 .5em;}
 .mdmath h1{font-size:1.5em;}
 .mdmath h2{font-size:1.4em;}
