@@ -3,6 +3,8 @@ MEDIA_PREFIX="_mdmath_"
 _RENDER_JS="""
 <script>
 (function(){
+  // 渲染层补排版: 括号自动放缩 / 重音加宽 / <字母 补空组
+  var fixTex=function(t){return (window.mdmathFix?window.mdmathFix(t):t);};
   function mdMathToText(el){
     var clone=el.cloneNode(true);
     var brs=clone.querySelectorAll('br');
@@ -14,8 +16,8 @@ _RENDER_JS="""
   function renderOne(el){
     var src=mdMathToText(el);
     var ph=[],k=0;
-    src=src.replace(/\\$\\$([\\s\\S]+?)\\$\\$/g,function(m,p){ph.push({tex:p,dis:true});return '@@MDM'+(++k)+'@@';});
-    src=src.replace(/\\$([^$\\n]+?)\\$/g,function(m,p){ph.push({tex:p,dis:false});return '@@MDM'+(++k)+'@@';});
+    src=src.replace(/\\$\\$([\\s\\S]+?)\\$\\$/g,function(m,p){ph.push({tex:fixTex(p),dis:true});return '@@MDM'+(++k)+'@@';});
+    src=src.replace(/\\$([^$\\n]+?)\\$/g,function(m,p){ph.push({tex:fixTex(p),dis:false});return '@@MDM'+(++k)+'@@';});
     var html;
     try{html=marked.parse(src,{gfm:true,breaks:false});}catch(e){html=src;}
     html=html.replace(/@@MDM(\\d+)@@/g,function(m,n){
@@ -47,6 +49,7 @@ _SCRIPTS=(
 '<script src="'+MEDIA_PREFIX+'marked.min.js"></script>\n'
 '<script src="'+MEDIA_PREFIX+'katex.min.js"></script>\n'
 '<script src="'+MEDIA_PREFIX+'auto-render.min.js"></script>\n'
+'<script src="'+MEDIA_PREFIX+'mathfix.js"></script>\n'
 )
 FRONT_TEMPLATE=_HEAD+(
 '<div class="mdmath" id="mdmath-front">{{Front}}</div>\n'

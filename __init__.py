@@ -17,6 +17,7 @@ def _media_copies():
 ("auto-render.min.js",os.path.join(ASSET_DIR,"auto-render.min.js")),
 ("marked.min.js",os.path.join(ASSET_DIR,"marked.min.js")),
 ("style.css",os.path.join(ASSET_DIR,"style.css")),
+("mathfix.js",os.path.join(ASSET_DIR,"mathfix.js")),
 ]
   out=[(MEDIA_PREFIX+name,path) for name,path in items]
   if os.path.isdir(FONTS_DIR):
