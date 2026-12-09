@@ -34,6 +34,10 @@ $\lVert f_n-f_m\rVert_2^2\le\frac1{\min\{n,m\}}\to0$
 
 算法与 `~/.crossnote/parser.js`（VSCode 预览侧）、`wenje-codes\tools\auto_typesetting.py`（qmd/tex/tsv 离线侧）同源，改一处要同步另外两处。
 
+## 粘贴纯文本（`paste_plain.py`）
+
+字段粘贴挂了 `editor_will_process_mime`：剪贴板里只有文字和着色 HTML、没有图片或链接时，只取纯文本写进字段，剥掉从 VSCode 复制带过来的 `<span style="color:…">` 着色；图片、本地链接、文件粘贴原样放行。
+
 ## 测试
 
 `tests/` 下是脚本；本机跑需要 Anki 自带的那份 Python（`D:\Anki\app_packages` 是 cp313 编译的，用 3.13 解释器）。
