@@ -4,10 +4,11 @@
 //  给 Anki 的 mdmath 笔记类型用: 在把每段 $...$ / $$...$$ 的 tex 交给 KaTeX
 //  之前改一改, 于是一张卡里不必手写 \left \right \widehat \widetilde \overline。
 //
-//  规则与 C:\Users\wenje\.crossnote\parser.js 完全一致 (同一套算法搬过来的):
+//  规则与 C:\Users\wenje\.crossnote\parser.js 同一套算法搬过来的.
 //    · ( ) [ ] \{ \} \langle \rangle 按栈配对, 成对补 \left \right
-//    · | | 按奇偶配对补 \left| \right| (\| 与 \\| 不参与)
+//    · | | 按左右邻居定开闭再配对补 \left| \right| (\| 不参与, 认不出的留细竖线)
 //    · 已有 \left \right \big \Big \middle 的不重复补
+//    · \phi→\varphi, \epsilon→\varepsilon (希腊字母一律落宽版)
 //    · \hat→\widehat, \tilde→\widetilde, \bar→\overline
 //    · <字母 → <{}字母 (后接数字或反斜杠的 < 不动)
 //    · \text{...} \operatorname{...} 等文字参数内部、\sqrt[3] 一类可选参数内部、
@@ -28,6 +29,7 @@
   var AUTO_BAR = true;     // | |
   var ACCENT_WIDE = true;  // \hat→\widehat, \tilde→\widetilde, \bar→\overline
   var BRACE_LT = true;     // <字母 → <{}字母
+  var GREEK_VAR = true;    // \phi→\varphi, \epsilon→\varepsilon
 
   // ---- 大括号 / 方括号 的闭合位置 ----
   function braceEnd(s, i) {
@@ -87,6 +89,30 @@
     return out;
   }
 
+  // ---- 希腊字母换宽版 ----
+  var GREEK_MAP = { phi: "varphi", epsilon: "varepsilon" };
+  var GREEK_RE = /^\\(phi|epsilon)(?![A-Za-z])/;
+
+  function greekVariant(s) {
+    var out = "", i = 0, L = s.length;
+    while (i < L) {
+      if (s[i] !== "\\") { out += s[i]; i++; continue; }
+      var sk = ACCENT_TEXT_RE.exec(s.slice(i, i + 40));
+      if (sk && sk.index === 0) {
+        var e = braceEnd(s, i + sk[0].length - 1);
+        var stop = e === null ? L : e;
+        out += s.slice(i, stop);
+        i = stop;
+        continue;
+      }
+      var m = GREEK_RE.exec(s.slice(i, i + 10));
+      if (m) { out += "\\" + GREEK_MAP[m[1]]; i += m[0].length; continue; }
+      out += s.slice(i, i + 2);
+      i += 2;
+    }
+    return out;
+  }
+
   // ---- <字母 补空组 ----
   function braceLt(s) {
     var out = "", i = 0, L = s.length;
@@ -117,7 +143,8 @@
   }
 
   function finish(s) {
-    var r = ACCENT_WIDE ? widenAccents(s) : s;
+    var r = GREEK_VAR ? greekVariant(s) : s;
+    r = ACCENT_WIDE ? widenAccents(r) : r;
     return BRACE_LT ? braceLt(r) : r;
   }
 
@@ -196,6 +223,7 @@
     }
 
     var edits = [];
+    var delimPairs = [];
     if (AUTO_DELIM) {
       var stack = [];
       for (var q = 0; q < events.length; q++) {
@@ -203,25 +231,68 @@
         if (isOpen) stack.push(pos);
         else if (stack.length) {
           var o = stack.pop();
+          delimPairs.push([o, pos]);
           edits.push([o, "\\left"], [pos, "\\right"]);
         }
       }
     }
 
     if (AUTO_BAR) {
-      var bars = [];
-      for (var k = 0; k < len; k++) {
-        if (s[k] !== "|") continue;
-        var bs = 0, p = k - 1;
-        while (p >= 0 && s[p] === "\\") { bs++; p--; }
-        if (bs % 2 === 1) continue;      // \|
-        if (lm[k] || wrappedBefore(s, k)) continue;
-        bars.push(k);
-      }
-      if (bars.length % 2 === 0) {
-        for (var j = 0; j < bars.length; j += 2) {
-          edits.push([bars[j], "\\left"], [bars[j + 1], "\\right"]);
+      // 竖线按左右邻居定开闭, 单双各一栈, 可嵌套, 认不出的留成细竖线.
+      var BAR_ONE = ["\\lvert", "\\rvert"], BAR_TWO = ["\\lVert", "\\rVert"];
+      var REL = new Set(("le leq ge geq ne neq lt gt to rightarrow leftarrow Rightarrow " +
+        "Leftarrow Leftrightarrow iff implies approx equiv sim simeq cong propto in notin " +
+        "subset subseteq supset supseteq cup cap setminus times cdot pm mp oplus otimes mid " +
+        "land lor wedge vee parallel perp circ ast star dots cdots ldots mapsto longmapsto " +
+        "longrightarrow Longrightarrow uparrow downarrow ll gg asymp doteq prec succ").split(" "));
+      var OP_CH = "=+-*/,(<[{:;>", CL_CH = "=+-*/)]}>:;,<_^";
+      var near = function (txt, at, dir) {
+        var m = dir < 0
+          ? /(\\(?:[A-Za-z]+)|\\[^A-Za-z]|[^\s])\s*$/.exec(txt.slice(0, at))
+          : /^\s*(\\(?:[A-Za-z]+)|\\[^A-Za-z]|[^\s])/.exec(txt.slice(at));
+        return m ? m[1] : "";
+      };
+      var kind = function (tok, side) {
+        if (!tok || tok === "$") return "edge";
+        if (tok === "|") return side < 0 ? "op" : "close";
+        if (tok[0] === "\\") {
+          var nm = tok === "\\\\" ? "\\\\" : tok.slice(1);
+          if (REL.has(nm)) return side < 0 ? "op" : "close";
+          if (nm === "left" || nm === "langle" || nm === "lang" || nm === "lbrace" || nm === "lbrack") return side < 0 ? "edge" : "val";
+          if (nm === "right" || nm === "rangle" || nm === "rang" || nm === "rbrace" || nm === "rbrack" || nm === "quad" || nm === "qquad") return "close";
+          return side < 0 ? "op" : "val";
         }
+        if (side < 0) return OP_CH.indexOf(tok) >= 0 || tok === "}" ? "op" : "val";
+        return CL_CH.indexOf(tok) >= 0 ? "close" : "val";
+      };
+      var stacks = { 1: [], 2: [] }, barPairs = [];
+      var lastBar = s.lastIndexOf("|");
+      for (var k2 = 0; k2 < len; k2++) {
+        if (s[k2] !== "|") continue;
+        var bs = 0, p2 = k2 - 1;
+        while (p2 >= 0 && s[p2] === "\\") { bs++; p2--; }
+        if (bs % 2 === 1) continue;      // \| 不参与
+        var start = k2;
+        if (lm[start] || wrappedBefore(s, start)) continue;
+        var one = bs % 2 === 0, end = k2 + 1;
+        var lo = kind(near(s, start, -1), -1), ro = kind(near(s, end, 1), 1);
+        var canOpen = lo === "edge" || lo === "op", canClose = ro === "close" || ro === "edge";
+        var st = stacks[one ? 1 : 2];
+        var role = "";
+        if (canClose && (!canOpen || st.length)) role = "close";
+        else if (canOpen) role = "open";
+        else if (st.length && (start >= lastBar || ro !== "close")) role = "open";
+        if (role === "close" && st.length) barPairs.push([st.pop(), start, end]);
+        else if (role === "open") st.push(start);
+      }
+      var cross = function (a1, b1, a2, b2) { return (a1 < a2 && a2 < b1 && b1 < b2) || (a2 < a1 && a1 < b2 && b2 < b1); };
+      var kept = [];
+      for (var q2 = 0; q2 < barPairs.length; q2++) {
+        var o1 = barPairs[q2][0], c1 = barPairs[q2][1], ce = barPairs[q2][2];
+        if (delimPairs.some(function (dp) { return cross(o1, c1, dp[0], dp[1]); })) continue;
+        if (kept.some(function (kp) { return cross(o1, c1, kp[0], kp[1]); })) continue;
+        kept.push([o1, c1]);
+        edits.push([o1, "\\left"], [c1, "\\right"]);
       }
     }
 

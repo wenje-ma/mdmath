@@ -26,6 +26,12 @@ def _media_copies():
       out.append((MEDIA_PREFIX+"font_"+fn,os.path.join(FONTS_DIR,fn)))
   return out
 
+def _write_media(mm,media_name,data):
+  mm.write_data(media_name,data)
+  path=os.path.join(mm.dir(),media_name)
+  with open(path,"wb") as f:
+    f.write(data)
+
 def _inject_media():
   mm=mw.col.media
   for media_name,local in _media_copies():
@@ -37,14 +43,14 @@ def _inject_media():
       if mm.have(media_name):
         continue
       with open(local,"rb") as f:
-        mm.write_data(media_name,f.read())
+        _write_media(mm,media_name,f.read())
     elif media_name==MEDIA_PREFIX+"katex.min.css":
       text=open(local,"rb").read().decode("utf-8")
       text=re.sub(r"url\(fonts/([^)]+)\)","url("+MEDIA_PREFIX+r"font_\1)",text)
-      mm.write_data(media_name,text.encode("utf-8"))
+      _write_media(mm,media_name,text.encode("utf-8"))
     else:
       with open(local,"rb") as f:
-        mm.write_data(media_name,f.read())
+        _write_media(mm,media_name,f.read())
 
 def _ensure_notetype():
   mm=mw.col.models

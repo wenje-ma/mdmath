@@ -1,3 +1,4 @@
 node_modules/
 .deps/
 __pycache__/
+debug.log
