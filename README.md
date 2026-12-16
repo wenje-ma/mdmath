@@ -8,7 +8,7 @@ Anki 的 markdown + KaTeX 卡片：笔记类型 `mdmath`，字段 `Front` / `Bac
 
 插件在每次打开用户配置时做两件事，都是幂等的：
 
-- `_inject_media()` 把 `assets/` 里的 katex / marked / style / mathfix 写进 `collection.media`，名字统一加 `_mdmath_` 前缀。
+- `_inject_media()` 把 `assets/` 里的 katex / marked / style / mathfix 写进 `collection.media`，名字统一加 `_mdmath_` 前缀；按 MD5 比对媒体里现存版本，本地改过才覆盖，没动就跳过。
 - `_ensure_notetype()` 建 `mdmath` 笔记类型，**并强制**把 qfmt/afmt 写回 `templates.py` 里的 `FRONT_TEMPLATE` / `BACK_TEMPLATE`。
 
 因为会强制写回，**模板只能在 `templates.py` 里改**，在 Anki 界面里手改的模板下次启动就被覆盖。

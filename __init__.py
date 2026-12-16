@@ -32,6 +32,10 @@ def _write_media(mm,media_name,data):
   with open(path,"wb") as f:
     f.write(data)
 
+def _media_hash(data):
+  import hashlib
+  return hashlib.md5(data).hexdigest()
+
 def _inject_media():
   mm=mw.col.media
   for media_name,local in _media_copies():
@@ -39,18 +43,19 @@ def _inject_media():
       continue
     if media_name.startswith(MEDIA_PREFIX+"font_") and mm.have(media_name):
       continue
-    if media_name==MEDIA_PREFIX+"style.css":
-      if mm.have(media_name):
-        continue
-      with open(local,"rb") as f:
-        _write_media(mm,media_name,f.read())
-    elif media_name==MEDIA_PREFIX+"katex.min.css":
-      text=open(local,"rb").read().decode("utf-8")
+    with open(local,"rb") as f:
+      data=f.read()
+    if media_name==MEDIA_PREFIX+"katex.min.css":
+      text=data.decode("utf-8")
       text=re.sub(r"url\(fonts/([^)]+)\)","url("+MEDIA_PREFIX+r"font_\1)",text)
-      _write_media(mm,media_name,text.encode("utf-8"))
-    else:
-      with open(local,"rb") as f:
-        _write_media(mm,media_name,f.read())
+      data=text.encode("utf-8")
+    # 按哈希比对: 本地文件改过就覆盖媒体旧版, 没动就跳过
+    old=mm.dir() and os.path.join(mm.dir(),media_name)
+    if os.path.isfile(old):
+      with open(old,"rb") as f:
+        if _media_hash(f.read())==_media_hash(data):
+          continue
+    _write_media(mm,media_name,data)
 
 def _ensure_notetype():
   mm=mw.col.models

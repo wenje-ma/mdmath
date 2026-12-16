@@ -36,5 +36,5 @@ body{margin:0;text-align:left;}
 .mdmath hr{border:none;border-top:1px solid #ddd;margin:1.5em 0;}
 /* fix katex .tag so numbering stays with the formula */
 .mdmath .katex .tag,.mdmath .katex-display>.katex>.katex-html>.tag{display:inline-block !important;position:absolute !important;right:0 !important;font-size:1em !important;font-weight:normal !important;line-height:1.2 !important;padding:0 !important;margin:0 !important;color:#000 !important;background-color:transparent !important;border-radius:0 !important;white-space:nowrap !important;text-decoration:none !important;text-shadow:none !important;box-shadow:none !important;}
-/* chinese text in math (\text{...}) matches body */
-.mdmath .katex .mord.text,.mdmath .katex .textrm,.mdmath .katex .mtext{font-family:"LMRoman10","SimHei",serif !important;}
+/* \text{...} 内文字沿用正文栈, 不固定衬线/黑体; 显式 \mathrm 等仍按 KaTeX 原族 */
+.mdmath .katex .mord.text,.mdmath .katex .mtext{font-family:"Segoe UI","Microsoft YaHei",sans-serif !important;}
