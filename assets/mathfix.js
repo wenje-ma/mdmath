@@ -10,6 +10,8 @@
 //    · 已有 \left \right \big \Big \middle 的不重复补
 //    · \phi→\varphi, \epsilon→\varepsilon (希腊字母一律落宽版)
 //    · \hat→\widehat, \tilde→\widetilde, \bar→\overline
+//    · 箭头命令改名: \implies→\Rightarrow, \impliedby→\Leftarrow, \iff→\Leftrightarrow,
+//      \rightarrow→\to, \leftarrow→\gets (\text{...} 参数内部不动)
 //    · <字母 → <{}字母 (后接数字或反斜杠的 < 不动)
 //    · \text{...} \operatorname{...} 等文字参数内部、\sqrt[3] 一类可选参数内部、
 //      array/tabular 列格式 {c|c} 内部、\\[2pt] 的 [2pt] 内部, 一律不动
@@ -30,6 +32,7 @@
   var ACCENT_WIDE = true;  // \hat→\widehat, \tilde→\widetilde, \bar→\overline
   var BRACE_LT = true;     // <字母 → <{}字母
   var GREEK_VAR = true;    // \phi→\varphi, \epsilon→\varepsilon
+  var ARROW_RENAME = true; // \implies→\Rightarrow 等箭头命令改名
 
   // ---- 大括号 / 方括号 的闭合位置 ----
   function braceEnd(s, i) {
@@ -113,6 +116,42 @@
     return out;
   }
 
+  // ---- 箭头命令改名: 源码写语义名, 渲染层换回字形命令 ----
+  //   语义名(源码)                    字形命令(渲染)   角色
+  //   \implies  \Longrightarrow     \Rightarrow       蕴含 ⟹
+  //   \impliedby \Longleftarrow      \Leftarrow       反蕴含 ⟸
+  //   \iff      \Longleftrightarrow  \Leftrightarrow  等价 ⟺
+  //   \rightarrow \longrightarrow   \to              单右 → (兜底)
+  //   \leftarrow  \longleftarrow     \gets            单左 ← (兜底)
+  // 不动: \mapsto, \longmapsto, \overrightarrow, \xrightarrow,
+  //   \leftrightarrow (全库未用), \uparrow/\downarrow 等.
+  var ARROW_MAP = {
+    implies: "Rightarrow", impliedby: "Leftarrow", iff: "Leftrightarrow",
+    Longrightarrow: "Rightarrow", Longleftarrow: "Leftarrow", Longleftrightarrow: "Leftrightarrow",
+    rightarrow: "to", leftarrow: "gets", longrightarrow: "to", longleftarrow: "gets"
+  };
+  var ARROW_RE = /^\\(implies|impliedby|iff|Longrightarrow|Longleftarrow|Longleftrightarrow|rightarrow|leftarrow|longrightarrow|longleftarrow)(?![A-Za-z])/;
+
+  function renameArrows(s) {
+    var out = "", i = 0, L = s.length;
+    while (i < L) {
+      if (s[i] !== "\\") { out += s[i]; i++; continue; }
+      var sk = ACCENT_TEXT_RE.exec(s.slice(i, i + 40));
+      if (sk && sk.index === 0) {
+        var e = braceEnd(s, i + sk[0].length - 1);
+        var stop = e === null ? L : e;
+        out += s.slice(i, stop);
+        i = stop;
+        continue;
+      }
+      var m = ARROW_RE.exec(s.slice(i, i + 24));
+      if (m) { out += "\\" + ARROW_MAP[m[1]]; i += m[0].length; continue; }
+      out += s.slice(i, i + 2);
+      i += 2;
+    }
+    return out;
+  }
+
   // ---- <字母 补空组 ----
   function braceLt(s) {
     var out = "", i = 0, L = s.length;
@@ -144,6 +183,7 @@
 
   function finish(s) {
     var r = GREEK_VAR ? greekVariant(s) : s;
+    r = ARROW_RENAME ? renameArrows(r) : r;
     r = ACCENT_WIDE ? widenAccents(r) : r;
     return BRACE_LT ? braceLt(r) : r;
   }
@@ -240,8 +280,8 @@
     if (AUTO_BAR) {
       // 竖线按左右邻居定开闭, 单双各一栈, 可嵌套, 认不出的留成细竖线.
       var BAR_ONE = ["\\lvert", "\\rvert"], BAR_TWO = ["\\lVert", "\\rVert"];
-      var REL = new Set(("le leq ge geq ne neq lt gt to rightarrow leftarrow Rightarrow " +
-        "Leftarrow Leftrightarrow iff implies approx equiv sim simeq cong propto in notin " +
+      var REL = new Set(("le leq ge geq ne neq lt gt to rightarrow leftarrow gets Rightarrow " +
+        "Leftarrow Leftrightarrow iff implies impliedby approx equiv sim simeq cong propto in notin " +
         "subset subseteq supset supseteq cup cap setminus times cdot pm mp oplus otimes mid " +
         "land lor wedge vee parallel perp circ ast star dots cdots ldots mapsto longmapsto " +
         "longrightarrow Longrightarrow uparrow downarrow ll gg asymp doteq prec succ").split(" "));

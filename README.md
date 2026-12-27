@@ -21,6 +21,7 @@ Anki 的 markdown + KaTeX 卡片：笔记类型 `mdmath`，字段 `Front` / `Bac
 - `| |` 按奇偶配对补 `\left|` / `\right|`（`\|` 与 `\\|` 不参与）
 - 已有 `\left` `\right` `\big` `\Big` `\middle` 的不重复补
 - `\hat`→`\widehat`、`\tilde`→`\widetilde`、`\bar`→`\overline`
+- 箭头命令改名: `\implies`/`\Longrightarrow`→`\Rightarrow`、`\impliedby`/`\Longleftarrow`→`\Leftarrow`、`\iff`/`\Longleftrightarrow`→`\Leftrightarrow`、`\rightarrow`/`\longrightarrow`→`\to`、`\leftarrow`/`\longleftarrow`→`\gets`
 - `<字母` → `<{}字母`（后接数字或反斜杠的 `<` 不动）
 - `\text{…}` `\operatorname{…}` 等文字参数内部、`\sqrt[3]` 一类可选参数内部、`array/tabular` 列格式 `{c|c}` 内部、`\\[2pt]` 的 `[2pt]` 内部一律不动
 
@@ -30,7 +31,7 @@ Anki 的 markdown + KaTeX 卡片：笔记类型 `mdmath`，字段 `Front` / `Bac
 $\lVert f_n-f_m\rVert_2^2\le\frac1{\min\{n,m\}}\to0$
 ```
 
-开关在 `mathfix.js` 顶部：`AUTO_DELIM`、`AUTO_BAR`、`ACCENT_WIDE`、`BRACE_LT`。改完重开 Anki 生效（媒体由插件在配置打开时重写）。
+开关在 `mathfix.js` 顶部：`AUTO_DELIM`、`AUTO_BAR`、`ACCENT_WIDE`、`GREEK_VAR`、`ARROW_RENAME`、`BRACE_LT`。改完重开 Anki 生效（媒体由插件在配置打开时重写）。
 
 算法与 `~/.crossnote/parser.js`（VSCode 预览侧）、`wenje-codes\tools\auto_typesetting.py`（qmd/tex/tsv 离线侧）同源，改一处要同步另外两处。
 

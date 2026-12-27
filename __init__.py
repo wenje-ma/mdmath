@@ -4,7 +4,7 @@ import re
 from aqt import mw,gui_hooks
 from aqt.utils import showWarning
 from .templates import BACK_TEMPLATE,FRONT_TEMPLATE,MEDIA_PREFIX
-from . import paste_plain
+from . import paste_plain, editor_css
 
 NOTETYPE_NAME="mdmath"
 ADDON_DIR=os.path.dirname(__file__)
@@ -106,3 +106,4 @@ def _maybe_init():
 gui_hooks.profile_did_open.append(_on_profile_loaded)
 _maybe_init()
 paste_plain.init()
+editor_css.init()
